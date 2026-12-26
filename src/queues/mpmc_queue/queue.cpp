@@ -33,6 +33,10 @@ bool MpmcQueue::put(int value) {
 
 
             if (snapshot - this->position.load(std::memory_order_acquire) >= static_cast<size_t>(this->collection.size())) {
+                if (this->position.load(std::memory_order_acquire) > snapshot) {
+                    std::abort();
+                }
+
                 return false;
             }
 
