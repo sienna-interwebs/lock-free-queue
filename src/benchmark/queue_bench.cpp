@@ -103,6 +103,8 @@ static void mpsc_round_trip_unchecked_benchmark(benchmark::State& state) {
         benchmark::DoNotOptimize(result_insertion);
         benchmark::DoNotOptimize(result_deletion);
 
+        state.SetItemsProcessed(state.iterations());
+
     }
 
 }
@@ -179,7 +181,7 @@ BENCHMARK(spsc_round_trip_checked_benchmark)->Repetitions(10);
 BENCHMARK(spsc_round_trip_unchecked_benchmark)->Repetitions(10);
 BENCHMARK(mpsc_round_trip_unchecked_benchmark)->Repetitions(10);
 BENCHMARK(mpsc_round_trip_checked_benchmark)->Repetitions(10);
-BENCHMARK(mpmc_round_trip_unchecked_benchmark)->Threads(8);
-BENCHMARK(mpmc_round_trip_checked_benchmark)->Threads(8)->Repetitions(10);
+BENCHMARK(mpmc_round_trip_unchecked_benchmark)->Threads(4);
+BENCHMARK(mpmc_round_trip_checked_benchmark)->Threads(4)->Repetitions(10);
 
 BENCHMARK_MAIN();
