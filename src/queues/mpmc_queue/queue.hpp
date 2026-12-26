@@ -9,7 +9,7 @@ class MpmcQueue {
     private:
 
         struct Slot {
-            std::atomic<bool> ready{false};
+            std::atomic<size_t> label;
             int value;
         };
 
