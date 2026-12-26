@@ -63,6 +63,9 @@ bool MpmcQueue::put(int value) {
             }
             else if (load < snapshot) {
 
+                
+            std::fprintf(stderr, "full? snap=%zu label=%zu put=%zu pos=%zu\n", snapshot, load, put_index.load(), position.load());
+
                 return false;
             }
             

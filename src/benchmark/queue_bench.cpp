@@ -179,7 +179,7 @@ BENCHMARK(spsc_round_trip_checked_benchmark)->Repetitions(10);
 BENCHMARK(spsc_round_trip_unchecked_benchmark)->Repetitions(10);
 BENCHMARK(mpsc_round_trip_unchecked_benchmark)->Repetitions(10);
 BENCHMARK(mpsc_round_trip_checked_benchmark)->Repetitions(10);
-BENCHMARK(mpmc_round_trip_unchecked_benchmark)->Threads(8)->Repetitions(10);
+BENCHMARK(mpmc_round_trip_unchecked_benchmark)->Threads(8);
 BENCHMARK(mpmc_round_trip_checked_benchmark)->Threads(8)->Repetitions(10);
 
 BENCHMARK_MAIN();
