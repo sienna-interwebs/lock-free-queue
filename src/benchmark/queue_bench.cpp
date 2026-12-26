@@ -34,6 +34,7 @@ static void spsc_round_trip_checked_benchmark(benchmark::State& state) {
             break;
         }
     }
+    state.SetItemsProcessed(state.iterations());
 }
 
 static void spsc_round_trip_unchecked_benchmark(benchmark::State& state) {
@@ -86,6 +87,7 @@ static void mpsc_round_trip_checked_benchmark(benchmark::State& state) {
             break;
         }
     }
+    state.SetItemsProcessed(state.iterations());
 }
 
 static void mpsc_round_trip_unchecked_benchmark(benchmark::State& state) {
@@ -103,9 +105,9 @@ static void mpsc_round_trip_unchecked_benchmark(benchmark::State& state) {
         benchmark::DoNotOptimize(result_insertion);
         benchmark::DoNotOptimize(result_deletion);
 
-        state.SetItemsProcessed(state.iterations());
-
     }
+
+    state.SetItemsProcessed(state.iterations());
 
 }
 
@@ -151,6 +153,8 @@ static void mpmc_round_trip_checked_benchmark(benchmark::State& state) {
             break;
         }
     }
+
+     state.SetItemsProcessed(state.iterations());
 }
 
 MpmcQueue q(10);
@@ -169,6 +173,8 @@ static void mpmc_round_trip_unchecked_benchmark(benchmark::State& state) {
         benchmark::DoNotOptimize(result_deletion);
 
     }
+
+     state.SetItemsProcessed(state.iterations());
 
 }
 
