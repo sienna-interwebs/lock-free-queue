@@ -119,7 +119,15 @@ static void mpmc_round_trip_checked_benchmark(benchmark::State& state) {
 
 
         bool result_insertion = p.put(value);
-        bool result_deletion = p.take(value);
+
+        bool result_deletion = false; 
+
+        while (result_deletion == false) {
+
+            result_deletion = p.take(value);
+
+        }
+
 
         if (result_insertion) {
 
