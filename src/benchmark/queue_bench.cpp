@@ -1,6 +1,7 @@
 #include <benchmark/benchmark.h>
 #include "queues/mpsc_queue/queue.hpp"
 #include "queues/atomic_spsc/queue.hpp"
+#include "queues/mpmc_queue/queue.hpp"
 
 static void spsc_round_trip_checked_benchmark(benchmark::State& state) {
     Queue q(10);
@@ -106,10 +107,70 @@ static void mpsc_round_trip_unchecked_benchmark(benchmark::State& state) {
 
 }
 
+MpmcQueue p(10); 
+
+static void mpmc_round_trip_checked_benchmark(benchmark::State& state) {
+    
+
+    int value = 13;
+
+
+    for (auto _ : state) {
+
+
+        bool result_insertion = p.put(value);
+        bool result_deletion = p.take(value);
+
+        if (result_insertion) {
+
+
+            benchmark::DoNotOptimize(result_insertion);
+
+        }
+
+        else {
+            state.SkipWithError("put failed, queue full");
+            break;
+        }
+        if (result_deletion) {
+            benchmark::DoNotOptimize(result_deletion);
+        }
+        else {
+            state.SkipWithError("take failed, queue empty");
+            break;
+        }
+    }
+}
+
+MpmcQueue q(10);
+
+static void mpmc_round_trip_unchecked_benchmark(benchmark::State& state) {
+
+    int value = 13;
+
+    for (auto _ : state) {
+
+
+        bool result_insertion = q.put(value);
+        bool result_deletion = q.take(value);
+
+        benchmark::DoNotOptimize(result_insertion);
+        benchmark::DoNotOptimize(result_deletion);
+
+    }
+
+}
+
+
+
+
+
 
 BENCHMARK(spsc_round_trip_checked_benchmark)->Repetitions(10);
 BENCHMARK(spsc_round_trip_unchecked_benchmark)->Repetitions(10);
 BENCHMARK(mpsc_round_trip_unchecked_benchmark)->Repetitions(10);
 BENCHMARK(mpsc_round_trip_checked_benchmark)->Repetitions(10);
+BENCHMARK(mpmc_round_trip_unchecked_benchmark)->Threads(8)->Repetitions(10);
+BENCHMARK(mpmc_round_trip_checked_benchmark)->Threads(8)->Repetitions(10);
 
 BENCHMARK_MAIN();
