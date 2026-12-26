@@ -35,6 +35,8 @@ bool MpmcQueue::take(int& value) {
 
             }
 
+            snapshot = this->position.load(std::memory_order_relaxed); 
+
         }
 
 
@@ -64,6 +66,8 @@ bool MpmcQueue::put(int value) {
                     break;
                 }
             }
+
+            snapshot = this->put_index.load(std::memory_order_relaxed); 
         }
 
         return true;
