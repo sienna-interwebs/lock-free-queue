@@ -25,17 +25,22 @@ bool MpmcQueue::take(int& value) {
 
         while(true) {
 
-            if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) != snapshot + 1)  {
+            if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) < snapshot + 1)  {
                 return false;
             }
-            if (this->position.compare_exchange_strong(snapshot, snapshot+1, std::memory_order_relaxed, std::memory_order_relaxed)) {
-                value = this->collection[snapshot & this->mask].value;
-                this->collection[snapshot & this->mask].label.store(snapshot+this->collection.size(), std::memory_order_release);
-                break;
+            else if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) > snapshot + 1) {
 
+                snapshot = this->position.load(std::memory_order_relaxed); 
+            }
+            else if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) == snapshot +1) {
+
+                if (this->position.compare_exchange_strong(snapshot, snapshot+1, std::memory_order_relaxed, std::memory_order_relaxed)) {
+                    value = this->collection[snapshot & this->mask].value;
+                    this->collection[snapshot & this->mask].label.store(snapshot+this->collection.size(), std::memory_order_release);
+                    break;
+                }
             }
 
-            snapshot = this->position.load(std::memory_order_relaxed); 
 
         }
 
