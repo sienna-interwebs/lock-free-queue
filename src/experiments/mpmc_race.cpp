@@ -19,7 +19,7 @@ void consuming(MpmcQueue& q, std::vector<int>& seen) {
 
     int value;
     int successful = 0;
-    while (successful < 2000000) {
+    while (successful < 1000000) {
         bool result = q.take(value);
         if (result) {
             seen[value]++;
@@ -42,7 +42,7 @@ int main() {
     int remained = 0;
     int duplicated = 0;
 
-    MpmcQueue q(21);
+    MpmcQueue q(4);
 
     std::thread producer1(producing, std::ref(q), 1);
     std::thread producer2(producing, std::ref(q), 1000001);
