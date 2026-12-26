@@ -15,12 +15,18 @@ MpmcQueue::MpmcQueue(int p2exp) : collection(1LL << p2exp) {
 bool MpmcQueue::take(int& value) {
 
         size_t snapshot = this->position.load(std::memory_order_relaxed);
-        if (this->collection[snapshot & this->mask].ready.load(std::memory_order_acquire) == false) {
-            return false;
-        }
-        value = this->collection[snapshot & this->mask].value;
-        this->collection[snapshot & this->mask].ready = false;
-        this->position.fetch_add(1, std::memory_order_release);
+
+        while(true) {
+
+            if (this->collection[snapshot & this->mask].ready.load(std::memory_order_acquire) == false) {
+                return false;
+            }
+            if (this->position.compare_exchange_strong(snapshot, snapshot+1)) {
+                value = this->collection[snapshot & this->mask].value;
+                this->collection[snapshot & this->mask].ready = false;
+                break;
+
+            }
 
         return true;
 }
