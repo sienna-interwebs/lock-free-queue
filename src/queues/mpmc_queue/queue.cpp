@@ -30,7 +30,7 @@ bool MpmcQueue::take(int& value) {
             }
             if (this->position.compare_exchange_strong(snapshot, snapshot+1)) {
                 value = this->collection[snapshot & this->mask].value;
-                this->collection[snapshot & this->mask].label += this->collection.size();
+                this->collection[snapshot & this->mask].label.store(snapshot+this->collection.size(), std::memory_order_release);
                 break;
 
             }
@@ -60,7 +60,7 @@ bool MpmcQueue::put(int value) {
             if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) == snapshot) {
                 if (this->put_index.compare_exchange_strong(snapshot, snapshot+1)) {
                     this->collection[snapshot & this->mask].value = value;
-                    this->collection[snapshot & this->mask].label += 1;
+                    this->collection[snapshot & this->mask].label += 1 ;
                     break;
                 }
             }
