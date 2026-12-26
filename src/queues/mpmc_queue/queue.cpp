@@ -28,6 +28,9 @@ bool MpmcQueue::take(int& value) {
 
             }
 
+        }
+
+
         return true;
 }
 
@@ -39,17 +42,20 @@ bool MpmcQueue::put(int value) {
 
 
             if (snapshot - this->position.load(std::memory_order_acquire) >= static_cast<size_t>(this->collection.size())) {
-                if (this->position.load(std::memory_order_acquire) > snapshot) {
+                if (this->position.load(std::memory_order_acquire) > this->put_index.load(std::memory_order_acquire)) {
                     std::abort();
                 }
 
                 return false;
             }
 
-            if (this->put_index.compare_exchange_strong(snapshot, snapshot+1)) {
-                this->collection[snapshot & this->mask].value = value;
-                this->collection[snapshot & this->mask].ready.store(true, std::memory_order_release);
-                break;
+            
+            if (this->collection[snapshot & this->mask].ready.load(std::memory_order_acquire) == false) {
+                if (this->put_index.compare_exchange_strong(snapshot, snapshot+1)) {
+                    this->collection[snapshot & this->mask].value = value;
+                    this->collection[snapshot & this->mask].ready.store(true, std::memory_order_release);
+                    break;
+                }
             }
         }
 
