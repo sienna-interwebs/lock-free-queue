@@ -3,7 +3,7 @@
 
 pkgs.mkShell{
 
-    packages = with pkgs; [clang cmake gbenchmark]; 
+    packages = with pkgs; [clang cmake gbenchmark gdb]; 
 
 }
 

@@ -25,14 +25,16 @@ bool MpmcQueue::take(int& value) {
 
         while(true) {
 
-            if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) < snapshot + 1)  {
+            size_t load = this->collection[snapshot & this->mask].label.load(std::memory_order_acquire);
+
+            if (load < snapshot + 1)  {
                 return false;
             }
-            else if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) > snapshot + 1) {
+            else if (load > snapshot + 1) {
 
                 snapshot = this->position.load(std::memory_order_relaxed); 
             }
-            else if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) == snapshot +1) {
+            else if (load == snapshot +1) {
 
                 if (this->position.compare_exchange_strong(snapshot, snapshot+1, std::memory_order_relaxed, std::memory_order_relaxed)) {
                     value = this->collection[snapshot & this->mask].value;
@@ -54,17 +56,17 @@ bool MpmcQueue::put(int value) {
 
         while (true) {
 
-
-            if (snapshot - this->position.load(std::memory_order_acquire) >= static_cast<size_t>(this->collection.size())) {
-                if (this->position.load(std::memory_order_acquire) > this->put_index.load(std::memory_order_acquire)) {
-                    std::abort();
-                }
+            size_t load = this->collection[snapshot & this->mask].label.load(std::memory_order_acquire);
+            
+            if (load > snapshot) {
+                snapshot = this->put_index.load(std::memory_order_relaxed); 
+            }
+            else if (load < snapshot) {
 
                 return false;
             }
-
             
-            if (this->collection[snapshot & this->mask].label.load(std::memory_order_acquire) == snapshot) {
+            else if (load == snapshot) {
                 if (this->put_index.compare_exchange_strong(snapshot, snapshot+1, std::memory_order_relaxed, std::memory_order_relaxed)) {
                     this->collection[snapshot & this->mask].value = value;
                     this->collection[snapshot & this->mask].label += 1 ;

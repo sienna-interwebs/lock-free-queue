@@ -14,6 +14,7 @@ add_executable(queue_bench
     src/benchmark/queue_bench.cpp
     src/queues/atomic_spsc/queue.cpp
     src/queues/mpsc_queue/queue.cpp
+    src/queues/mpmc_queue/queue.cpp
 )
 
 add_executable(mpsc_race

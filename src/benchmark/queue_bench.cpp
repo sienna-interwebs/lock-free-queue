@@ -122,14 +122,7 @@ static void mpmc_round_trip_checked_benchmark(benchmark::State& state) {
 
         bool result_deletion = false; 
 
-        while (result_deletion == false) {
-
-            result_deletion = p.take(value);
-
-        }
-
-
-        if (result_insertion) {
+         if (result_insertion) {
 
 
             benchmark::DoNotOptimize(result_insertion);
@@ -140,6 +133,14 @@ static void mpmc_round_trip_checked_benchmark(benchmark::State& state) {
             state.SkipWithError("put failed, queue full");
             break;
         }
+
+        while (result_deletion == false) {
+
+            result_deletion = p.take(value);
+
+        }
+
+
         if (result_deletion) {
             benchmark::DoNotOptimize(result_deletion);
         }
