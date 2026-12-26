@@ -30,11 +30,14 @@ add_executable(mpsc_wrap
     src/experiments/mpsc_wrap.cpp
     src/queues/mpsc_queue/queue.cpp
 )
+ 
+add_executable(mpmc_race
+    src/queues/mpmc_queue/queue.cpp
+    src/experiments/mpmc_race.cpp)
 
 
 
-
-set(ALL_TARGETS main queue_bench mpsc_race spsc_race mpsc_wrap)
+set(ALL_TARGETS main queue_bench mpsc_race spsc_race mpsc_wrap mpmc_race)
 
 
 foreach(target IN LISTS ALL_TARGETS)
