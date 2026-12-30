@@ -164,7 +164,14 @@ void run_config(int producers, int consumers, int p2exp, int items, std::string 
     std::cout << "bad trials: " << bad << "/" << trials << "\n\n";
 }
 
-int main() {
+int main(int argc, char** argv) {
+
+    if (argc > 1 && std::string(argv[1]) == "oversubscribed") {
+        run_config(4, 1, 2, 2000, "p", false, 3);
+        run_config(1, 4, 2, 2000, "p", false, 3);
+        run_config(4, 4, 4, 2000, "p", false, 3);
+        return 0;
+    }
 
     run_config(1, 1, 10, 4000000, "p", false, 7);
     run_config(1, 1, 10, 4000000, "e", false, 7);
