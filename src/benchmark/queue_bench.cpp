@@ -111,7 +111,32 @@ static void mpsc_round_trip_unchecked_benchmark(benchmark::State& state) {
 
 }
 
-MpmcQueue p(10); 
+static void mpmc_single_thread_round_trip_benchmark(benchmark::State& state) {
+
+    MpmcQueue r(10);
+
+    int value = 13;
+
+    for (auto _ : state) {
+
+
+        bool result_insertion = r.put(value);
+        bool result_deletion = r.take(value);
+
+        if (result_insertion == false || result_deletion == false) {
+            state.SkipWithError("round trip failed");
+            break;
+        }
+
+        benchmark::DoNotOptimize(result_insertion);
+        benchmark::DoNotOptimize(result_deletion);
+
+    }
+
+    state.SetItemsProcessed(state.iterations());
+}
+
+MpmcQueue p(10);
 
 static void mpmc_round_trip_checked_benchmark(benchmark::State& state) {
     
@@ -187,6 +212,7 @@ BENCHMARK(spsc_round_trip_checked_benchmark)->Repetitions(10);
 BENCHMARK(spsc_round_trip_unchecked_benchmark)->Repetitions(10);
 BENCHMARK(mpsc_round_trip_unchecked_benchmark)->Repetitions(10);
 BENCHMARK(mpsc_round_trip_checked_benchmark)->Repetitions(10);
+BENCHMARK(mpmc_single_thread_round_trip_benchmark)->Repetitions(10);
 BENCHMARK(mpmc_round_trip_unchecked_benchmark)->Threads(4);
 BENCHMARK(mpmc_round_trip_checked_benchmark)->Threads(4)->Repetitions(10);
 
