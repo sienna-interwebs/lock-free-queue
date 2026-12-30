@@ -18,7 +18,7 @@ void producing(MpmcQueue& q, int start, int amount, std::shared_future<void> sta
     }
 }
 
-void consuming(MpmcQueue& q, int amount, std::shared_future<void> start_signal) {
+void consuming(MpmcQueue& q, int amount, std::vector<int>& seen, std::shared_future<void> start_signal) {
     start_signal.wait();
 
     int value;
@@ -26,12 +26,13 @@ void consuming(MpmcQueue& q, int amount, std::shared_future<void> start_signal) 
     while (successful < amount) {
         bool result = q.take(value);
         if (result) {
+            seen[value]++;
             successful++;
         }
     }
 }
 
-void run_trial(int producers, int consumers, int p2exp, int items, Stats& collector) {
+bool run_trial(int producers, int consumers, int p2exp, int items, Stats& collector) {
     MpmcQueue q(p2exp);
 
     int total = producers * items;
@@ -40,13 +41,14 @@ void run_trial(int producers, int consumers, int p2exp, int items, Stats& collec
     auto go_future = my_promise.get_future().share();
 
     std::vector<std::thread> threads;
+    std::vector<std::vector<int>> seen(consumers, std::vector<int>(total + 1, 0));
 
     for (int i{0}; i < producers; i++) {
         threads.emplace_back(producing, std::ref(q), i * items + 1, items, go_future);
     }
 
     for (int i{0}; i < consumers; i++) {
-        threads.emplace_back(consuming, std::ref(q), total / consumers, go_future);
+        threads.emplace_back(consuming, std::ref(q), total / consumers, std::ref(seen[i]), go_future);
     }
 
     auto ti = std::chrono::steady_clock::now();
@@ -62,14 +64,52 @@ void run_trial(int producers, int consumers, int p2exp, int items, Stats& collec
     std::chrono::duration<double, std::milli> delta_t = tf - ti;
 
     collector.add_trial(delta_t.count());
+
+    std::vector<int> merged(total + 1, 0);
+
+    for (auto& consumer_seen : seen) {
+        for (int i{0}; i < total + 1; i++) {
+            merged[i] += consumer_seen[i];
+        }
+    }
+
+    int value;
+    while (q.take(value)) {
+        merged[value]++;
+    }
+
+    int lost = 0;
+    int duplicated = 0;
+
+    for (int i{1}; i < total + 1; i++) {
+
+        if (merged[i] == 0) {
+            lost++;
+        }
+        if (merged[i] > 1) {
+            duplicated++;
+        }
+
+    }
+
+    if (lost > 0 || duplicated > 0 || merged[0] > 0) {
+        std::cout << "items lost: " << lost << " ; items duplicated: " << duplicated << " ; zeros: " << merged[0] << "\n";
+        return false;
+    }
+
+    return true;
 }
 
 void run_config(int producers, int consumers, int p2exp, int items, int trials) {
 
     Stats collector;
+    int bad = 0;
 
     for (int i{0}; i < trials; i++) {
-        run_trial(producers, consumers, p2exp, items, collector);
+        bool correct = run_trial(producers, consumers, p2exp, items, collector);
+        if (correct == false) {
+            bad++;
+        }
     }
 
     std::cout << "producers: " << producers << " ; consumers: " << consumers << " ; capacity: " << (1 << p2exp) << "\n";
@@ -77,7 +117,8 @@ void run_config(int producers, int consumers, int p2exp, int items, int trials) 
     collector.print(1 << p2exp);
 
     double total = producers * items;
-    std::cout << "median throughput: " << total / collector.percentile(50.0) / 1000.0 << " Mops/s\n\n";
+    std::cout << "median throughput: " << total / collector.percentile(50.0) / 1000.0 << " Mops/s\n";
+    std::cout << "bad trials: " << bad << "/" << trials << "\n\n";
 }
 
 int main() {
