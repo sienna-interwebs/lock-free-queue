@@ -36,9 +36,15 @@ add_executable(mpmc_race
     src/queues/mpmc_queue/queue.cpp
     src/experiments/mpmc_race.cpp)
 
+add_executable(mpmc_bench
+    src/benchmark/mpmc_bench.cpp
+    src/stats/stats.cpp
+    src/queues/mpmc_queue/queue.cpp
+)
 
 
-set(ALL_TARGETS main queue_bench mpsc_race spsc_race mpsc_wrap mpmc_race)
+
+set(ALL_TARGETS main queue_bench mpsc_race spsc_race mpsc_wrap mpmc_race mpmc_bench)
 
 
 foreach(target IN LISTS ALL_TARGETS)
@@ -56,3 +62,4 @@ target_link_libraries(queue_bench PRIVATE benchmark::benchmark)
 target_link_libraries(mpsc_race   PRIVATE Threads::Threads)
 target_link_libraries(spsc_race   PRIVATE Threads::Threads)
 target_link_libraries(mpsc_wrap   PRIVATE Threads::Threads)
+target_link_libraries(mpmc_bench  PRIVATE Threads::Threads)
