@@ -190,6 +190,16 @@ int main(int argc, char** argv) {
         return 0;
     }
 
+    if (argc > 1 && std::string(argv[1]) == "1x1p") {
+        run_config(1, 1, 10, 4000000, "p", false, 7);
+        return 0;
+    }
+
+    if (argc > 1 && std::string(argv[1]) == "1x1e") {
+        run_config(1, 1, 10, 4000000, "e", false, 7);
+        return 0;
+    }
+
     run_config(1, 1, 10, 4000000, "p", false, 7);
     run_config(1, 1, 10, 4000000, "e", false, 7);
     run_config(1, 1, 10, 4000000, "none", false, 7);
