@@ -57,7 +57,7 @@ void producing(MpmcQueue& q, int start, int amount, int core, bool yielding, std
     }
 }
 
-void consuming(MpmcQueue& q, int amount, int core, bool yielding, std::vector<int>& seen, std::shared_future<void> start_signal) {
+void consuming(MpmcQueue& q, int amount, int total, int core, bool yielding, std::vector<int>& seen, int& garbage, std::shared_future<void> start_signal) {
     pin_thread(core);
     start_signal.wait();
 
@@ -66,7 +66,12 @@ void consuming(MpmcQueue& q, int amount, int core, bool yielding, std::vector<in
     while (successful < amount) {
         bool result = q.take(value);
         if (result) {
-            seen[value]++;
+            if (value < 1 || value > total) {
+                garbage++;
+            }
+            else {
+                seen[value]++;
+            }
             successful++;
         }
         else if (yielding) {
@@ -85,13 +90,14 @@ bool run_trial(int producers, int consumers, int p2exp, int items, std::string p
 
     std::vector<std::thread> threads;
     std::vector<std::vector<int>> seen(consumers, std::vector<int>(total + 1, 0));
+    std::vector<int> garbage(consumers, 0);
 
     for (int i{0}; i < producers; i++) {
         threads.emplace_back(producing, std::ref(q), i * items + 1, items, pick_core(pinning, i), yielding, go_future);
     }
 
     for (int i{0}; i < consumers; i++) {
-        threads.emplace_back(consuming, std::ref(q), total / consumers, pick_core(pinning, producers + i), yielding, std::ref(seen[i]), go_future);
+        threads.emplace_back(consuming, std::ref(q), total / consumers, total, pick_core(pinning, producers + i), yielding, std::ref(seen[i]), std::ref(garbage[i]), go_future);
     }
 
     auto ti = std::chrono::steady_clock::now();
@@ -116,9 +122,20 @@ bool run_trial(int producers, int consumers, int p2exp, int items, std::string p
         }
     }
 
+    int total_garbage = 0;
+
+    for (int g : garbage) {
+        total_garbage += g;
+    }
+
     int value;
     while (q.take(value)) {
-        merged[value]++;
+        if (value < 1 || value > total) {
+            total_garbage++;
+        }
+        else {
+            merged[value]++;
+        }
     }
 
     int lost = 0;
@@ -135,8 +152,8 @@ bool run_trial(int producers, int consumers, int p2exp, int items, std::string p
 
     }
 
-    if (lost > 0 || duplicated > 0 || merged[0] > 0) {
-        std::cout << "items lost: " << lost << " ; items duplicated: " << duplicated << " ; zeros: " << merged[0] << "\n";
+    if (lost > 0 || duplicated > 0 || total_garbage > 0) {
+        std::cout << "items lost: " << lost << " ; items duplicated: " << duplicated << " ; garbage: " << total_garbage << "\n";
         return false;
     }
 
