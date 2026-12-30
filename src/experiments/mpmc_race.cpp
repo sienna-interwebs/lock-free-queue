@@ -33,6 +33,8 @@ void consuming(MpmcQueue& q, std::vector<int>& seen) {
 int main() {
 
     std::vector<int> seen(2000001, 0);
+    std::vector<int> seen1(2000001, 0);
+    std::vector<int> seen2(2000001, 0);
 
 
     int value = 0;
@@ -46,13 +48,17 @@ int main() {
 
     std::thread producer1(producing, std::ref(q), 1);
     std::thread producer2(producing, std::ref(q), 1000001);
-    std::thread consumer1(consuming, std::ref(q), std::ref(seen));
-    std::thread consumer2(consuming, std::ref(q), std::ref(seen));
+    std::thread consumer1(consuming, std::ref(q), std::ref(seen1));
+    std::thread consumer2(consuming, std::ref(q), std::ref(seen2));
 
     producer1.join();
     producer2.join();
     consumer1.join();
     consumer2.join();
+
+    for (int i{0}; i < 2000001; i++) {
+        seen[i] = seen1[i] + seen2[i];
+    }
 
     while (q.take(value)){
 
