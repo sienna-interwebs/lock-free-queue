@@ -1,10 +1,9 @@
 {pkgs ? import  <nixpkgs> {}}:
 
 
-pkgs.mkShell{
+(pkgs.mkShell.override { stdenv = pkgs.clangStdenv; }) {
 
-    packages = with pkgs; [clang cmake gbenchmark gdb]; 
+    packages = with pkgs; [cmake gbenchmark gdb perf ]; 
 
 }
-
 
