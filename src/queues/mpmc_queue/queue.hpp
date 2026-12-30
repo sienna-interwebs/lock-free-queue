@@ -8,14 +8,14 @@
 class MpmcQueue {
     private:
 
-        struct Slot {
+        struct alignas(64) Slot {
             std::atomic<size_t> label;
             int value;
         };
 
         std::vector<Slot> collection;
-        alignas(128) std::atomic<size_t> position;
-        alignas(128) std::atomic<size_t> put_index;
+        alignas(64) std::atomic<size_t> position;
+        alignas(64) std::atomic<size_t> put_index;
         int mask;
 
     public:

@@ -17,7 +17,7 @@ MpmcQueue::MpmcQueue(int p2exp) : collection(1LL << p2exp) {
 
         }
 
-        std::cout << "sizeof(Slot) = " << sizeof(Slot) << "\n";
+    
 }
 
 bool MpmcQueue::take(int& value) {
