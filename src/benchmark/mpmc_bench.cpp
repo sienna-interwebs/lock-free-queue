@@ -166,8 +166,20 @@ void run_config(int producers, int consumers, int p2exp, int items, std::string 
 
 int main() {
 
+    run_config(1, 1, 10, 4000000, "p", false, 7);
+    run_config(1, 1, 10, 4000000, "e", false, 7);
+    run_config(1, 1, 10, 4000000, "none", false, 7);
     run_config(2, 2, 10, 2000000, "p", false, 7);
-    run_config(2, 2, 10, 2000000, "p", true, 7);
+    run_config(2, 2, 10, 2000000, "none", false, 7);
+    run_config(1, 3, 10, 3000000, "none", false, 7);
+    run_config(3, 1, 10, 1000000, "none", false, 7);
+    run_config(4, 4, 10, 1000000, "none", false, 7);
+
+    run_config(2, 2, 2, 2000000, "p", false, 7);
+    run_config(2, 2, 16, 2000000, "p", false, 7);
+
     run_config(4, 1, 2, 200000, "p", true, 3);
+    run_config(1, 4, 2, 200000, "p", true, 3);
+    run_config(4, 4, 4, 200000, "p", true, 3);
 
 }
