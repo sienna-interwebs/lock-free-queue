@@ -41,7 +41,7 @@ void pin_thread(int core) {
     }
 }
 
-void producing(MpmcQueue& q, int start, int amount, int core, std::shared_future<void> start_signal) {
+void producing(MpmcQueue& q, int start, int amount, int core, bool yielding, std::shared_future<void> start_signal) {
     pin_thread(core);
     start_signal.wait();
 
@@ -51,10 +51,13 @@ void producing(MpmcQueue& q, int start, int amount, int core, std::shared_future
         if (result) {
             successful++;
         }
+        else if (yielding) {
+            std::this_thread::yield();
+        }
     }
 }
 
-void consuming(MpmcQueue& q, int amount, int core, std::vector<int>& seen, std::shared_future<void> start_signal) {
+void consuming(MpmcQueue& q, int amount, int core, bool yielding, std::vector<int>& seen, std::shared_future<void> start_signal) {
     pin_thread(core);
     start_signal.wait();
 
@@ -66,10 +69,13 @@ void consuming(MpmcQueue& q, int amount, int core, std::vector<int>& seen, std::
             seen[value]++;
             successful++;
         }
+        else if (yielding) {
+            std::this_thread::yield();
+        }
     }
 }
 
-bool run_trial(int producers, int consumers, int p2exp, int items, std::string pinning, Stats& collector) {
+bool run_trial(int producers, int consumers, int p2exp, int items, std::string pinning, bool yielding, Stats& collector) {
     MpmcQueue q(p2exp);
 
     int total = producers * items;
@@ -81,11 +87,11 @@ bool run_trial(int producers, int consumers, int p2exp, int items, std::string p
     std::vector<std::vector<int>> seen(consumers, std::vector<int>(total + 1, 0));
 
     for (int i{0}; i < producers; i++) {
-        threads.emplace_back(producing, std::ref(q), i * items + 1, items, pick_core(pinning, i), go_future);
+        threads.emplace_back(producing, std::ref(q), i * items + 1, items, pick_core(pinning, i), yielding, go_future);
     }
 
     for (int i{0}; i < consumers; i++) {
-        threads.emplace_back(consuming, std::ref(q), total / consumers, pick_core(pinning, producers + i), std::ref(seen[i]), go_future);
+        threads.emplace_back(consuming, std::ref(q), total / consumers, pick_core(pinning, producers + i), yielding, std::ref(seen[i]), go_future);
     }
 
     auto ti = std::chrono::steady_clock::now();
@@ -137,19 +143,19 @@ bool run_trial(int producers, int consumers, int p2exp, int items, std::string p
     return true;
 }
 
-void run_config(int producers, int consumers, int p2exp, int items, std::string pinning, int trials) {
+void run_config(int producers, int consumers, int p2exp, int items, std::string pinning, bool yielding, int trials) {
 
     Stats collector;
     int bad = 0;
 
     for (int i{0}; i < trials; i++) {
-        bool correct = run_trial(producers, consumers, p2exp, items, pinning, collector);
+        bool correct = run_trial(producers, consumers, p2exp, items, pinning, yielding, collector);
         if (correct == false) {
             bad++;
         }
     }
 
-    std::cout << "producers: " << producers << " ; consumers: " << consumers << " ; capacity: " << (1 << p2exp) << " ; pinning: " << pinning << "\n";
+    std::cout << "producers: " << producers << " ; consumers: " << consumers << " ; capacity: " << (1 << p2exp) << " ; pinning: " << pinning << " ; retry: " << (yielding ? "yield" : "spin") << "\n";
 
     collector.print(1 << p2exp);
 
@@ -160,8 +166,8 @@ void run_config(int producers, int consumers, int p2exp, int items, std::string 
 
 int main() {
 
-    run_config(2, 2, 10, 2000000, "none", 7);
-    run_config(2, 2, 10, 2000000, "p", 7);
-    run_config(2, 2, 10, 2000000, "e", 7);
+    run_config(2, 2, 10, 2000000, "p", false, 7);
+    run_config(2, 2, 10, 2000000, "p", true, 7);
+    run_config(4, 1, 2, 200000, "p", true, 3);
 
 }
